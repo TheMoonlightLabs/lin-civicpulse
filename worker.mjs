@@ -63,6 +63,14 @@ export function normalizeCoords(latStr, lonStr, stateStr) {
   return { lat, lon, state };
 }
 
+async function safeJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCivicData({ lat, lon, state }) {
   const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,ozone`;
   const nwsUrl = `https://api.weather.gov/alerts/active?area=${state}`;
@@ -76,14 +84,14 @@ async function fetchCivicData({ lat, lon, state }) {
 
   let airQuality = null;
   if (airRes.status === "fulfilled" && airRes.value.ok) {
-    const data = await airRes.value.json();
-    airQuality = data.current || null;
+    const data = await safeJson(airRes.value);
+    airQuality = data?.current || null;
   }
 
   let alerts = [];
   if (nwsRes.status === "fulfilled" && nwsRes.value.ok) {
-    const data = await nwsRes.value.json();
-    alerts = (data.features || []).slice(0, 15).map((f) => ({
+    const data = await safeJson(nwsRes.value);
+    alerts = (data?.features || []).slice(0, 15).map((f) => ({
       id: f.id,
       event: f.properties?.event,
       severity: f.properties?.severity,
@@ -97,8 +105,8 @@ async function fetchCivicData({ lat, lon, state }) {
 
   let quakes = [];
   if (usgsRes.status === "fulfilled" && usgsRes.value.ok) {
-    const data = await usgsRes.value.json();
-    quakes = (data.features || []).slice(0, 15).map((f) => ({
+    const data = await safeJson(usgsRes.value);
+    quakes = (data?.features || []).slice(0, 15).map((f) => ({
       id: f.id,
       mag: f.properties?.mag,
       place: f.properties?.place,
