@@ -52,6 +52,23 @@ ${items.join("\n")}
 </rss>`;
 }
 
+export function computeGridStress({ tempC, windKmh, solarWm2 }) {
+  const reasons = [];
+  if (typeof tempC === "number") {
+    if (tempC >= 35) reasons.push(`Extreme heat (${tempC}°C)`);
+    else if (tempC <= 0) reasons.push(`Freeze risk (${tempC}°C)`);
+  }
+  if (typeof windKmh === "number" && windKmh >= 50) {
+    reasons.push(`High wind (${windKmh} km/h)`);
+  }
+  const level = reasons.length >= 2 ? "HIGH" : reasons.length === 1 ? "MODERATE" : "LOW";
+  return {
+    level,
+    reasons,
+    renewablePotential: typeof solarWm2 === "number" && solarWm2 >= 400 ? "HIGH_SOLAR" : typeof windKmh === "number" && windKmh >= 20 ? "HIGH_WIND" : "MODERATE",
+  };
+}
+
 export function normalizeCoords(latStr, lonStr, stateStr) {
   const latParsed = latStr !== null && latStr !== undefined && String(latStr).trim() !== "" ? Number(latStr) : NaN;
   const lonParsed = lonStr !== null && lonStr !== undefined && String(lonStr).trim() !== "" ? Number(lonStr) : NaN;
