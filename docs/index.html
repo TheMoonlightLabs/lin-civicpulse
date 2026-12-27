@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicPulse — Verifiable Public-Interest Telemetry</title>
+  <meta name="description" content="Zero-signup, verifiable live Air Quality (Open-Meteo), NWS Severe Weather Alerts, and USGS Seismic telemetry with SHA-256 source receipts." />
+  <style>
+    :root {
+      --bg: #0b1117;
+      --card: #131c26;
+      --border: #243242;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin: 4px 0 0; }
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+    label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 4px; }
+    input, button {
+      background: #0d151e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #06121e;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #1b2836;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .presets button { font-size: 0.8rem; padding: 5px 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #1c2b3a; color: var(--accent); }
+    .metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric { background: #0d151e; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .k { font-size: 0.75rem; color: var(--muted); }
+    .metric .v { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+    .item { background: #0d151e; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.86rem; }
+    .item strong { color: var(--accent); }
+    .receipt {
+      margin-top: 16px;
+      background: #0d151e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      word-break: break-all;
+    }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .danger { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>CivicPulse</h1>
+        <p class="sub">Zero-signup, verifiable public-interest telemetry: Open-Meteo Air Quality, NWS Weather Alerts &amp; USGS Seismic Feeds.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="secondary" id="rssBtn">Download RSS 2.0</button>
+      </div>
+    </header>
+
+    <div class="presets">
+      <button class="secondary" data-lat="37.7749" data-lon="-122.4194" data-state="CA">San Francisco, CA</button>
+      <button class="secondary" data-lat="40.7128" data-lon="-74.0060" data-state="NY">New York, NY</button>
+      <button class="secondary" data-lat="30.2672" data-lon="-97.7431" data-state="TX">Austin, TX</button>
+      <button class="secondary" data-lat="25.7617" data-lon="-80.1918" data-state="FL">Miami, FL</button>
+      <button class="secondary" data-lat="47.6062" data-lon="-122.3321" data-state="WA">Seattle, WA</button>
+      <button class="secondary" data-lat="41.8781" data-lon="-87.6298" data-state="IL">Chicago, IL</button>
+    </div>
+
+    <div class="controls">
+      <label>Latitude <input id="lat" type="number" step="0.0001" value="37.7749" /></label>
+      <label>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194" /></label>
+      <label>US State (2-letter) <input id="state" type="text" maxlength="2" value="CA" style="width:80px;text-transform:uppercase;" /></label>
+      <button id="refreshBtn">Fetch Live Telemetry</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Air Quality (Open-Meteo) <span class="badge" id="aqiBadge">Loading...</span></h2>
+        <div class="metric-row" id="aqiMetrics"></div>
+      </section>
+
+      <section class="card">
+        <h2>NWS Active Alerts <span class="badge" id="nwsBadge">0</span></h2>
+        <div class="list" id="nwsList">Loading...</div>
+      </section>
+
+      <section class="card">
+        <h2>USGS M2.5+ Earthquakes (24h) <span class="badge" id="usgsBadge">0</span></h2>
+        <div class="list" id="usgsList">Loading...</div>
+      </section>
+    </div>
+
+    <div class="receipt" id="receiptBox">
+      <strong>SHA-256 Delivery Receipt:</strong> Computing...
+    </div>
+  </div>
+
+  <script>
+    let latestState = { state: "CA", alerts: [], quakes: [], fetchedAt: "" };
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function loadPulse() {
+      const lat = Number(document.getElementById("lat").value) || 37.7749;
+      const lon = Number(document.getElementById("lon").value) || -122.4194;
+      const state = (document.getElementById("state").value || "CA").trim().toUpperCase();
+
+      const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,ozone`;
+      const nwsUrl = `https://api.weather.gov/alerts/active?area=${state}`;
+      const usgsUrl = `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson`;
+
+      const [airRes, nwsRes, usgsRes] = await Promise.allSettled([
+        fetch(airUrl),
+        fetch(nwsUrl, { headers: { Accept: "application/geo+json" } }),
+        fetch(usgsUrl)
+      ]);
+
+      let air = null;
+      if (airRes.status === "fulfilled" && airRes.value.ok) {
+        air = (await airRes.value.json()).current || null;
+      }
+
+      let alerts = [];
+      if (nwsRes.status === "fulfilled" && nwsRes.value.ok) {
+        const d = await nwsRes.value.json();
+        alerts = (d.features || []).slice(0, 15).map(f => ({
+          id: f.id,
+          event: f.properties?.event,
+          severity: f.properties?.severity,
+          areaDesc: f.properties?.areaDesc,
+          headline: f.properties?.headline,
+          sent: f.properties?.sent
+        }));
+      }
+
+      let quakes = [];
+      if (usgsRes.status === "fulfilled" && usgsRes.value.ok) {
+        const d = await usgsRes.value.json();
+        quakes = (d.features || []).slice(0, 15).map(f => ({
+          id: f.id,
+          mag: f.properties?.mag,
+          place: f.properties?.place,
+          time: f.properties?.time,
+          url: f.properties?.url,
+          depthKm: f.geometry?.coordinates?.[2] ?? null
+        }));
+      }
+
+      const fetchedAt = new Date().toISOString();
+      latestState = { state, alerts, quakes, fetchedAt };
+
+      // Render AQI
+      const aqiEl = document.getElementById("aqiMetrics");
+      const aqiBadge = document.getElementById("aqiBadge");
+      if (air) {
+        const aqi = air.us_aqi ?? "—";
+        aqiBadge.textContent = `US AQI ${aqi}`;
+        aqiEl.innerHTML = `
+          <div class="metric"><div class="k">US AQI</div><div class="v">${esc(air.us_aqi)}</div></div>
+          <div class="metric"><div class="k">PM2.5 (µg/m³)</div><div class="v">${esc(air.pm2_5)}</div></div>
+          <div class="metric"><div class="k">PM10 (µg/m³)</div><div class="v">${esc(air.pm10)}</div></div>
+          <div class="metric"><div class="k">Ozone (µg/m³)</div><div class="v">${esc(air.ozone)}</div></div>
+        `;
+      } else {
+        aqiBadge.textContent = "Unavailable";
+        aqiEl.innerHTML = `<div class="item">Could not reach Open-Meteo.</div>`;
+      }
+
+      // Render NWS
+      document.getElementById("nwsBadge").textContent = String(alerts.length);
+      document.getElementById("nwsList").innerHTML = alerts.length
+        ? alerts.map(a => `<div class="item"><strong>${esc(a.event)}</strong> (${esc(a.severity)})<br/>${esc(a.headline || a.areaDesc)}</div>`).join("")
+        : `<div class="item ok">No active NWS alerts for ${esc(state)}.</div>`;
+
+      // Render USGS
+      document.getElementById("usgsBadge").textContent = String(quakes.length);
+      document.getElementById("usgsList").innerHTML = quakes.length
+        ? quakes.map(q => `<div class="item"><strong>M${esc(q.mag)}</strong> — ${esc(q.place)}<br/><span style="color:var(--muted)">Depth: ${esc(q.depthKm)} km</span></div>`).join("")
+        : `<div class="item">No M2.5+ earthquakes in the past 24h.</div>`;
+
+      // Receipt
+      const payload = { query: { lat, lon, state }, fetchedAt, air, alertsCount: alerts.length, quakesCount: quakes.length };
+      const hash = await sha256Hex(JSON.stringify(payload));
+      document.getElementById("receiptBox").innerHTML = `
+        <strong>SHA-256 Delivery Receipt:</strong> <span class="ok">${hash}</span><br/>
+        <strong>Fetched At:</strong> ${esc(fetchedAt)} | <strong>Sources:</strong> open-meteo.com, api.weather.gov, earthquake.usgs.gov
+      `;
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadPulse);
+    document.querySelectorAll(".presets button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("lat").value = btn.dataset.lat;
+        document.getElementById("lon").value = btn.dataset.lon;
+        document.getElementById("state").value = btn.dataset.state;
+        loadPulse();
+      });
+    });
+
+    document.getElementById("rssBtn").addEventListener("click", () => {
+      const items = [
+        ...latestState.alerts.map(a => `<item><title>${esc(`[NWS ${a.severity}] ${a.event}`)}</title><description>${esc(a.headline || a.areaDesc)}</description></item>`),
+        ...latestState.quakes.map(q => `<item><title>${esc(`[USGS M${q.mag}] ${q.place}`)}</title><link>${esc(q.url)}</link></item>`)
+      ].join("\n    ");
+      const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>CivicPulse (${esc(latestState.state)})</title>\n    <description>Live NWS Alerts &amp; USGS Earthquakes</description>\n    ${items}\n  </channel>\n</rss>`;
+      const blob = new Blob([rss], { type: "application/rss+xml" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `civicpulse-${latestState.state.toLowerCase()}.xml`;
+      a.click();
+    });
+
+    loadPulse();
+  </script>
+</body>
+</html>
