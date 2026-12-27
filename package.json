@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Zero-signup verifiable public-interest telemetry (Open-Meteo Air Quality, NWS Weather Alerts, USGS Earthquakes) with SHA-256 receipts & RSS 2.0.",
   "scripts": {
-    "test": "node --test test/civicpulse.test.mjs"
+    "test": "node --test test/*.test.mjs"
   },
   "license": "MIT"
 }
